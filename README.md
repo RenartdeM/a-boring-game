@@ -1,1 +1,21 @@
-# a-boring-game
+# A Boring Game
+
+Prototype de jeu de création de jeu. Le joueur expérimente des règles et observe les dynamiques émergentes.
+
+## Développement
+
+- Node.js 22 (22.12+)
+- `npm install`
+- `npm run dev` : aperçu local ou Codespaces
+- `npm run check` : vérification des types et composants
+- `npm run build` : compilation statique dans `dist/`
+
+## Architecture
+
+- `src/game/` : moteur et règles en TypeScript pur, indépendant de l'interface.
+- `src/App.svelte` : interface Svelte.
+- `src/main.ts` : point d'entrée.
+
+GitHub Actions compile et publie sur GitHub Pages à chaque modification de `main`.
+
+La version 0.0.0 est seulement un test de l'environnement ; aucune mécanique n'est encore implémentée.
