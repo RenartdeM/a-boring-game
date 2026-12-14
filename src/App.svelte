@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { VERSION } from './game';
+  import { createGame, applyAction } from './game';
+  let state = $state(createGame());
 </script>
 
 <main>
-  <h1>A Boring Game</h1>
-  <p>Le jeu n'a pas encore commencé.</p>
-  <small>v{VERSION} · test de déploiement</small>
+  {#if state === 'playing'}
+    <button type="button" onclick={() => state = applyAction(state, { type: 'click' })}>Gagner</button>
+  {:else}
+    <h1 role="status">Vous avez gagné.</h1>
+  {/if}
 </main>

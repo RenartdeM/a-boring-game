@@ -2,6 +2,8 @@
 :root { font-family: system-ui, sans-serif; color: #eee; background: #141414; }
 body { margin: 0; }
 main { min-height: 100dvh; display: grid; place-content: center; text-align: center; padding: 2rem; }
-h1 { font-size: clamp(2rem, 6vw, 5rem); margin: 0; letter-spacing: -0.05em; }
-p { font-size: 1.1rem; color: #bbb; }
-small { color: #999; }
+button { font: inherit; font-size: 1.125rem; font-weight: 600; padding: 1rem 2.5rem; color: #141414; background: #eee; border: 1px solid #eee; border-radius: 6px; cursor: pointer; }
+button:hover { background: #ccc; border-color: #ccc; }
+button:active { transform: scale(.98); }
+button:focus-visible { outline: 3px solid #a8c7ff; outline-offset: 5px; }
+h1 { font-size: clamp(1.65rem, 5vw, 3rem); margin: 0; font-weight: 600; }

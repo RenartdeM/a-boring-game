@@ -18,4 +18,4 @@ Prototype de jeu de création de jeu. Le joueur expérimente des règles et obse
 
 GitHub Actions compile et publie sur GitHub Pages à chaque modification de `main`.
 
-La version 0.0.0 est seulement un test de l'environnement ; aucune mécanique n'est encore implémentée.
+Version 0.0.1 : un bouton permet de gagner. Actualiser la page recommence la partie.
