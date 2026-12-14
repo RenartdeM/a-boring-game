@@ -7,3 +7,17 @@ button:hover { background: #ccc; border-color: #ccc; }
 button:active { transform: scale(.98); }
 button:focus-visible { outline: 3px solid #a8c7ff; outline-offset: 5px; }
 h1 { font-size: clamp(1.65rem, 5vw, 3rem); margin: 0; font-weight: 600; }
+
+.survey { width: min(29rem, 100%); display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
+.survey h2 { font-size: 1.1rem; font-weight: 400; margin: 1rem 0 0; color: #ddd; }
+.stars { display: flex; gap: .125rem; justify-content: center; }
+.star { border: 0; border-radius: .25rem; background: transparent; color: #626262; font-size: clamp(1.8rem, 8vw, 2.6rem); line-height: 1; padding: .35rem; min-width: 44px; min-height: 44px; }
+.star.filled { color: #f1c65c; }
+.star:hover { color: #ffe3a1; background: transparent; }
+.answer { display: grid; justify-items: center; gap: 1rem; width: 100%; }
+.answer p { margin: 0; color: #ddd; font-size: 1rem; }
+.improvements { display: grid; gap: .5rem; width: 100%; }
+.choice { color: #eee; background: transparent; border-color: #666; font-size: 1rem; padding: .85rem 1rem; }
+.choice:hover { background: #292929; border-color: #aaa; }
+.choice[aria-pressed="true"] { color: #141414; background: #eee; border-color: #eee; }
+.answer small { color: #bbb; font-size: .85rem; line-height: 1.5; }

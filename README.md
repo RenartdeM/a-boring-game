@@ -19,3 +19,5 @@ Prototype de jeu de création de jeu. Le joueur expérimente des règles et obse
 GitHub Actions compile et publie sur GitHub Pages à chaque modification de `main`.
 
 Version 0.0.1 : un bouton permet de gagner. Actualiser la page recommence la partie.
+
+Version 0.0.2 : questionnaire de satisfaction après la victoire. Une note de 4 ou 5 permet de rejouer ; une note de 1 à 3 propose quatre axes d’amélioration (pas encore implémentés).
