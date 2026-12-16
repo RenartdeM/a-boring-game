@@ -150,16 +150,22 @@ export function clearVotes(board: Board): Board {
   return { ...board, votes: board.votes.map(row => row.map(() => null)) };
 }
 
-export function results(board: Board) {
+export type ScoringMode = 'weighted' | 'expressed' | 'absolute';
+
+export function results(board: Board, mode: ScoringMode = 'absolute') {
   const { config: c, issueCounts, votes, bets } = board;
   const counts = issueCounts.map((n, s) =>
     Array.from({ length: n }, (_, i) => votes.filter(row => row[s] === i).length)
   );
-  const winners = counts.map(row => {
-    const winner = row.findIndex(n => n > c.players / 2);
+  const expressed = counts.map(sum);
+  const thresholds = expressed.map(n => Math.floor((mode === 'absolute' ? c.players : n) / 2) + 1);
+  const winners = counts.map((row, s) => {
+    if(mode === 'weighted') return null;
+    const winner = row.findIndex(n => n >= thresholds[s]);
     return winner === -1 ? null : winner;
   });
-  const scores = bets.map(row => winners.reduce<number>((total, winner, s) =>
-    total + (winner === null ? 0 : row[s][winner]), 0));
-  return { counts, winners, scores, resolved: winners.every(w => w !== null) };
+  const scores = bets.map(row => mode === 'weighted'
+    ? row.reduce((total, values, s) => total + values.reduce((t,v,i) => t + v*counts[s][i], 0), 0)
+    : winners.reduce<number>((total, winner, s) => total + (winner === null ? 0 : row[s][winner]), 0));
+  return { counts, expressed, thresholds, winners, scores, resolved: mode === 'weighted' ? expressed.every(n => n === c.players) : winners.every(w => w !== null) };
 }

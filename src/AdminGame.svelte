@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, issueBudget, motivationBudget, type Config } from './game';
+  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, issueBudget, motivationBudget, type Config, type ScoringMode } from './game';
   let board = $state(createGame());
   let stakes = $state<number | undefined>(BASE_CONFIG.stakes);
   let issues = $state<number | undefined>(BASE_CONFIG.issues);
@@ -8,7 +8,10 @@
   let rules = $state({ ...BASE_CONFIG });
   let error = $state('');
   let editMotivations = $state(false);
-  let outcome = $derived(results(board));
+  let victoryMethod = $state<'weighted' | 'vote'>('vote');
+  let includeUnexpressed = $state(true);
+  let scoringMode: ScoringMode = $derived(victoryMethod === 'weighted' ? 'weighted' : includeUnexpressed ? 'absolute' : 'expressed');
+  let outcome = $derived(results(board, scoringMode));
   let stakeIndices = $derived(Array.from({ length: board.config.stakes }, (_, i) => i));
   let budgetsMatch = $derived(respectsMotivation(board));
   // Une échelle commune à tout le tableau conserve les comparaisons entre joueurs.
@@ -74,9 +77,20 @@
   </form>
   {#if error}<p role="alert" class="admin-error">{error}</p>{/if}
   {#if !budgetsMatch}<p role="status" class="admin-error">Les Bets modifiés manuellement ne respectent plus les contraintes du tirage.</p>{/if}
+  <fieldset class="scoring-options">
+    <legend>Calcul des points de victoire</legend>
+    <label class="sr-only" for="victory-method">Mode de calcul</label>
+    <select id="victory-method" bind:value={victoryMethod}>
+      <option value="weighted">Pondération</option>
+      <option value="vote">Vote (majorité des votes exprimés)</option>
+    </select>
+    {#if victoryMethod === 'vote'}
+      <label class="edit-motivations"><input type="checkbox" bind:checked={includeUnexpressed} /> Majorité incluant les votes non exprimés</label>
+    {/if}
+  </fieldset>
   <div class="board-heading">
     <h2>Tableau de jeu</h2>
-    <p>Motivation : <span class="motivation-key" aria-hidden="true">●</span> = {dotUnit} {dotUnit === 1 ? 'point' : 'points'}{dotUnit > 1 ? ' (point partiel possible)' : ''} · Majorité stricte : {Math.floor(board.config.players / 2) + 1} / {board.config.players} votes</p>
+    <p>Motivation : <span class="motivation-key" aria-hidden="true">●</span> = {dotUnit} {dotUnit === 1 ? 'point' : 'points'}{dotUnit > 1 ? ' (point partiel possible)' : ''} · {scoringMode === 'weighted' ? 'Bet × nombre de votes' : scoringMode === 'absolute' ? `Majorité stricte : ${Math.floor(board.config.players / 2) + 1} / ${board.config.players} votes` : 'Majorité stricte des votes exprimés'}</p>
   </div>
   <label class="edit-motivations"><input type="checkbox" bind:checked={editMotivations} /> Modifier les motivations</label>
   <div class="board-scroll">
@@ -86,7 +100,7 @@
           <th rowspan="3" class="sticky score-col" scope="col">Points</th>
           <th rowspan="3" class="sticky player-col" scope="col">Joueur</th>
           {#each stakeIndices as s}
-            <th colspan={board.issueCounts[s] * 2} scope="colgroup" class="stake-end">Stake {s + 1}</th>
+            <th colspan={board.issueCounts[s] * 2} scope="colgroup" class="stake-end">Stake {s + 1}{#if scoringMode === 'expressed'}<span class="vote-count">Majorité : {outcome.expressed[s] === 0 ? '—' : `${outcome.thresholds[s]} / ${outcome.expressed[s]}`}</span>{/if}</th>
           {/each}
         </tr>
         <tr>
@@ -136,5 +150,5 @@
       </tbody>
     </table>
   </div>
-  <div class="admin-summary"><p>Issues distribuées : <strong>{board.issueCounts.reduce((a,b)=>a+b,0)} / {issueBudget(board.config)}</strong></p><p>Motivation distribuée : <strong>{board.bets.flat(2).reduce((a,b)=>a+b,0)} / {motivationBudget(board.config)}</strong></p><p>Score global : <strong>{outcome.scores.reduce((a, b) => a + b, 0)}</strong></p><p>{outcome.winners.filter(w => w !== null).length} / {board.config.stakes} stakes résolus</p></div>
+  <div class="admin-summary"><p>Issues distribuées : <strong>{board.issueCounts.reduce((a,b)=>a+b,0)} / {issueBudget(board.config)}</strong></p><p>Motivation distribuée : <strong>{board.bets.flat(2).reduce((a,b)=>a+b,0)} / {motivationBudget(board.config)}</strong></p><p>Score global : <strong>{outcome.scores.reduce((a, b) => a + b, 0)}</strong></p>{#if scoringMode === 'weighted'}<p>{outcome.expressed.reduce((a,b)=>a+b,0)} / {board.config.players * board.config.stakes} votes exprimés</p>{:else}<p>{outcome.winners.filter(w => w !== null).length} / {board.config.stakes} stakes résolus</p>{/if}</div>
 </main>

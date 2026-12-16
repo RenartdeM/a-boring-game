@@ -35,3 +35,5 @@ Version 0.0.7 : second budget global fixe Y × Z issues ; chaque stake possède 
 Version 0.0.8 : représentation des Bets en points visuels, échelle commune adaptative et valeur numérique modifiable.
 
 Version 0.0.9 : affichage graphique par défaut ; checkbox indépendante pour afficher et éditer les Bets numériques.
+
+Version 0.0.10 : modes de score en temps réel, pondération Bet × votes ou majorité stricte des votes exprimés (option : tous les joueurs). Le mode initial conserve la majorité absolue historique.
