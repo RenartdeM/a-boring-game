@@ -4,7 +4,7 @@
     players: 3, stakes: 3, issues: 3, motivation: 5,
     minTwoIssues: true, equalIssues: true,
     minPlayerOne: true, minPlayerY: true, equalPlayerTotals: true,
-    equalStakeTotals: true, zeroIssue: true, positiveIssue: true,
+    equalStakeTotals: true, equalIssueTotals: false, zeroIssue: true, positiveIssue: true,
     equalPlayersPerStake: true, singlePositiveIssue: false
   };
   let board = $state(createGame(ADMIN_DEFAULT));
@@ -67,7 +67,10 @@
             <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayerTotals} disabled={!rules.minPlayerY} />Même motivation totale pour chaque joueur</label>
           </div>
         </div>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} />Même motivation totale (tous joueurs) sur chaque stake</label>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalIssueTotals=false;}} />Même motivation totale (tous joueurs) sur chaque stake</label>
+        <div class="nested-rules">
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssueTotals} disabled={!rules.equalStakeTotals} />Même motivation totale (tous joueurs) sur chaque issue</label>
+        </div>
         </div>
         <div class="rule-stack">
         <label class="rule-check"><input type="checkbox" bind:checked={rules.zeroIssue} />Au moins une issue à zéro par stake et par joueur</label>

@@ -41,3 +41,5 @@ Version 0.0.10 : modes de score en temps réel, pondération Bet × votes ou maj
 Version 0.0.11 : préréglage admin 3 joueurs, 3 stakes, 3 issues et 5 motivations par joueur/stake. Toutes les contraintes sont cochées sauf l’issue positive unique ; le méta-jeu conserve son réglage initial.
 
 Version 0.0.12 : présentation admin compacte, contraintes de motivation sur deux colonnes et barre de commandes condensée.
+
+Version 0.0.13 : égalisation des totaux de motivation par issue (toutes les issues de la partie), imbriquée sous l’égalisation par stake. Allocation par flux entier ; les supports aléatoires sont essayés un nombre borné de fois lorsque certaines cases doivent rester nulles.
