@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, type Config } from './game';
+  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, motivationBudget, type Config } from './game';
   let board = $state(createGame());
   let stakes = $state<number | undefined>(BASE_CONFIG.stakes);
   let issues = $state<number | undefined>(BASE_CONFIG.issues);
@@ -34,8 +34,9 @@
       <label>Joueurs (X)<input type="number" min="1" max="16" required bind:value={players} /></label>
       <label>Stakes (Y)<input type="number" min="1" max="20" required bind:value={stakes} /></label>
       <label>Issues par stake (Z)<input type="number" min={rules.minTwoIssues ? 2 : 1} max="8" required bind:value={issues} /></label>
-      <label>Motivation max. par joueur et par stake (W)<input type="number" min="0" max="1000" required bind:value={motivation} /></label>
+      <label>Motivation moyenne par joueur et par stake (W)<input type="number" min="0" max="1000" required bind:value={motivation} /></label>
     </div>
+    <p>Budget global de motivation : <strong>{(players ?? 0) * (stakes ?? 0) * (motivation ?? 0)}</strong> points (X × Y × W)</p>
     <div class="rule-columns">
       <fieldset class="rule-fieldset">
         <legend>Issues</legend>
@@ -44,11 +45,11 @@
       </fieldset>
       <fieldset class="rule-fieldset">
         <legend>Motivation</legend>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked){rules.minPlayerZ=false;rules.equalPlayerTotals=false;}}} />Minimum 1 point au total par joueur</label>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked){rules.minPlayerY=false;rules.equalPlayerTotals=false;}}} />Minimum 1 point au total par joueur</label>
         <div class="nested-rules">
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerZ} disabled={!rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalPlayerTotals=false;}} />Minimum Z points au total par joueur</label>
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerY} disabled={!rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalPlayerTotals=false;}} />Minimum Y points au total par joueur</label>
           <div class="nested-rules">
-            <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayerTotals} disabled={!rules.minPlayerZ} />Même motivation totale pour chaque joueur</label>
+            <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayerTotals} disabled={!rules.minPlayerY} />Même motivation totale pour chaque joueur</label>
           </div>
         </div>
         <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} />Même motivation totale (tous joueurs) sur chaque stake</label>
@@ -105,7 +106,7 @@
             {#each row as values, s}
               {#each values as value, i}
                 <td class:winner={outcome.winners[s] === i}>
-                  <input class="bet" type="number" min="0" max={board.config.motivation} step="1" value={value}
+                  <input class="bet" type="number" min="0" max={motivationBudget(board.config)} step="1" value={value}
                     aria-label={`Bet Player ${p + 1}, Stake ${s + 1}, Issue ${i + 1}`}
                     onchange={(e) => changeBet(e, p, s, i)} />
                 </td>
@@ -121,5 +122,5 @@
       </tbody>
     </table>
   </div>
-  <div class="admin-summary"><p>Score global : <strong>{outcome.scores.reduce((a, b) => a + b, 0)}</strong></p><p>{outcome.winners.filter(w => w !== null).length} / {board.config.stakes} stakes résolus</p></div>
+  <div class="admin-summary"><p>Motivation distribuée : <strong>{board.bets.flat(2).reduce((a,b)=>a+b,0)} / {motivationBudget(board.config)}</strong></p><p>Score global : <strong>{outcome.scores.reduce((a, b) => a + b, 0)}</strong></p><p>{outcome.winners.filter(w => w !== null).length} / {board.config.stakes} stakes résolus</p></div>
 </main>

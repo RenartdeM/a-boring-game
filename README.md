@@ -27,3 +27,5 @@ Version 0.0.3 : mode admin accessible via `?admin=1` (outil public de test sans 
 Version 0.0.4 : nombre d’issues fixe ou aléatoire de 2 à X pour chaque stake. Budget de motivation par joueur : aléatoire de 0 à X par stake, total fixe X sur tous les stakes, ou fixe X par stake. Les points sont répartis aléatoirement entre les issues, avec au moins une issue à zéro si plusieurs issues. Les modifications manuelles sont signalées si elles sortent du budget généré.
 
 Version 0.0.5 : contraintes de génération cumulables. X joueurs, Y stakes, Z issues au maximum, W motivation maximale par joueur et par stake. Les trois égalisations concernent respectivement les totaux par joueur, les totaux par stake et les totaux individuels sur un même stake. Les contraintes impossibles sont signalées ; les edits manuels hors contraintes restent signalés.
+
+Version 0.0.6 : budget global fixe X × Y × W, sans plafond individuel par stake. Le deuxième minimum par joueur est Y (nombre de stakes), et les égalisations restent facultatives.

@@ -2,7 +2,7 @@
 export type Config = {
   players: number; stakes: number; issues: number; motivation: number;
   minTwoIssues: boolean; equalIssues: boolean;
-  minPlayerOne: boolean; minPlayerZ: boolean; equalPlayerTotals: boolean;
+  minPlayerOne: boolean; minPlayerY: boolean; equalPlayerTotals: boolean;
   equalStakeTotals: boolean; zeroIssue: boolean; positiveIssue: boolean;
   equalPlayersPerStake: boolean; singlePositiveIssue: boolean;
 };
@@ -10,7 +10,7 @@ export type Board = { config: Config; issueCounts: number[]; bets: number[][][];
 export const BASE_CONFIG: Config = {
   players: 1, stakes: 1, issues: 1, motivation: 1,
   minTwoIssues: false, equalIssues: true,
-  minPlayerOne: true, minPlayerZ: false, equalPlayerTotals: false,
+  minPlayerOne: true, minPlayerY: false, equalPlayerTotals: false,
   equalStakeTotals: false, zeroIssue: false, positiveIssue: true,
   equalPlayersPerStake: false, singlePositiveIssue: false
 };
@@ -25,7 +25,7 @@ export function validateConfig(c: Config): boolean {
 const sum = (values: number[]) => values.reduce((a,b) => a+b, 0);
 const indices = (n: number) => Array.from({ length:n }, (_, i) => i);
 const pick = (min: number, max: number, random: () => number) => min + Math.floor(random() * (max - min + 1));
-const capMin = (c: Config) => c.minPlayerZ ? Math.max(1,c.issues) : c.minPlayerOne ? 1 : 0;
+const capMin = (c: Config) => c.minPlayerY ? c.stakes : c.minPlayerOne ? 1 : 0;
 const positive = (c: Config) => c.positiveIssue || c.singlePositiveIssue || c.equalPlayersPerStake;
 function shuffle<T>(values: T[], random: () => number): T[] {
   const result = values.slice();
@@ -35,76 +35,53 @@ function shuffle<T>(values: T[], random: () => number): T[] {
   return result;
 }
 
-// Choisit un vecteur sous bornes et de somme imposée, sans boucle de rejet.
-function bounded(total: number, lower: number[], upper: number[], random: () => number): number[] {
-  if(total < sum(lower) || total > sum(upper)) throw new Error('Budget incompatible avec les contraintes.');
-  const values = lower.slice();
-  let remaining = total - sum(lower);
-  let capacity = sum(upper) - sum(lower);
-  for(const i of shuffle(indices(values.length),random)) {
-    const available = upper[i]-lower[i];
-    capacity -= available;
-    const add = pick(Math.max(0,remaining-capacity),Math.min(available,remaining),random);
-    values[i] += add;
-    remaining -= add;
-  }
+// Répartit un budget fixe entre les cases autorisées, après leurs minimums.
+function allocate(total: number, lower: number[], active: boolean[], random: () => number): number[] {
+  const free = total - sum(lower);
+  const eligible = indices(active.length).filter(i=>active[i]);
+  if(free<0 || (free>0 && !eligible.length)) throw new Error('Budget incompatible avec les contraintes.');
+  const values=lower.slice();
+  if(free>0) distribute(free,eligible.length,random).forEach((v,i)=>values[eligible[i]]+=v);
   return values;
 }
 
-// Génère les totaux de motivation M[joueur][stake] avant d'allouer les issues.
-function matrix(c: Config, lower: number[], upper: number[], random: () => number): number[][] {
-  const p = c.players, s = c.stakes;
-  const minTotal = Math.max(capMin(c),sum(lower)), maxTotal = sum(upper);
-  if(minTotal > maxTotal || lower.some((l,i)=>l>upper[i])) throw new Error('Motivation insuffisante pour satisfaire les minimums.');
+export const motivationBudget = (c: Config) => c.players*c.stakes*c.motivation;
+
+// Totaux M[joueur][stake], sans plafond individuel : seul le budget global est fixe.
+function matrix(c: Config, active: boolean[], random: () => number): number[][] {
+  const p=c.players,s=c.stakes, budget=motivationBudget(c);
+  const lower=active.map(a=>a && positive(c)?1:0);
+  const base=sum(lower), minTotal=Math.max(capMin(c),base);
+  if(budget<p*minTotal) throw new Error('Budget global insuffisant pour les minimums des joueurs.');
   if(c.equalPlayersPerStake) {
-    let row: number[];
-    if(c.equalStakeTotals) {
-      const lo = Math.max(...lower,Math.ceil(minTotal/s));
-      const hi = Math.min(...upper);
-      if(lo>hi) throw new Error('Les égalisations sont incompatibles avec les minimums.');
-      row = Array(s).fill(pick(lo,hi,random));
-    } else {
-      const tentative = lower.map((l,i)=>pick(l,upper[i],random));
-      row = sum(tentative)>=minTotal ? tentative : bounded(minTotal,tentative,upper,random);
-    }
+    const row=c.equalStakeTotals ? Array(s).fill(c.motivation) : allocate(budget/p,lower,active,random);
     return indices(p).map(()=>row.slice());
   }
   if(c.equalStakeTotals) {
-    const lo = Math.max(...lower.map(l=>p*l),Math.ceil(minTotal*p/s));
-    const hi = Math.min(...upper.map(u=>p*u));
-    const possible = Array.from({length:Math.max(0,hi-lo+1)},(_,i)=>lo+i)
-      .filter(n=>!c.equalPlayerTotals || (n*s)%p===0);
-    if(!possible.length) throw new Error('Impossible d’égaliser les totaux des stakes avec ces paramètres.');
-    const total = possible[pick(0,possible.length-1,random)];
-    const rows = indices(p).map(()=>Array<number>(s).fill(0));
-    for(let i=0;i<s;i++){
-      const col = bounded(total,Array(p).fill(lower[i]),Array(p).fill(upper[i]),random);
+    const rows=indices(p).map(()=>Array<number>(s).fill(0));
+    const colTotal=budget/s;
+    for(let i=0;i<s;i++) {
+      const col=allocate(colTotal,Array(p).fill(lower[i]),Array(p).fill(active[i]),random);
       col.forEach((v,j)=>rows[j][i]=v);
     }
-    // Rééquilibre les lignes par transferts dans une même colonne, donc sans changer les totaux des stakes.
-    const target = c.equalPlayerTotals ? total*s/p : minTotal;
-    const sums = rows.map(sum);
+    const target=c.equalPlayerTotals?budget/p:minTotal;
+    const sums=rows.map(sum);
+    // Transferts dans une même colonne : les totaux des stakes restent inchangés.
     for(const to of shuffle(indices(p),random)) {
-      while(sums[to] < target) {
-        const from = shuffle(indices(p),random).find(j=>j!==to && sums[j]>target);
+      while(sums[to]<target) {
+        const from=shuffle(indices(p),random).find(j=>j!==to && sums[j]>target);
         if(from===undefined) throw new Error('Impossible de satisfaire les minimums des joueurs.');
-        const col = shuffle(indices(s),random).find(i=>rows[from][i]>rows[to][i]);
+        const col=shuffle(indices(s),random).find(i=>rows[from][i]>lower[i]);
         if(col===undefined) throw new Error('Impossible de rééquilibrer les motivations.');
-        const moved=Math.min(target-sums[to],sums[from]-target,rows[from][col]-lower[col],upper[col]-rows[to][col]);
+        const moved=Math.min(target-sums[to],sums[from]-target,rows[from][col]-lower[col]);
         rows[from][col]-=moved; rows[to][col]+=moved;
         sums[from]-=moved; sums[to]+=moved;
       }
     }
     return rows;
   }
-  if(c.equalPlayerTotals) {
-    const target=pick(minTotal,maxTotal,random);
-    return indices(p).map(()=>bounded(target,lower,upper,random));
-  }
-  return indices(p).map(()=>{
-    const tentative=lower.map((l,i)=>pick(l,upper[i],random));
-    return sum(tentative)>=minTotal ? tentative : bounded(minTotal,tentative,upper,random);
-  });
+  const targets=c.equalPlayerTotals?Array(p).fill(budget/p):allocate(budget,Array(p).fill(minTotal),Array(p).fill(true),random);
+  return targets.map(t=>allocate(t,lower,active,random));
 }
 
 // Répartition uniforme parmi les compositions entières faibles (stars and bars).
@@ -120,24 +97,19 @@ function distribute(total: number, slots: number, random: () => number): number[
 
 export function createGame(config: Config = BASE_CONFIG, random = Math.random): Board {
   if(!validateConfig(config)) throw new Error('Vérifiez les quatre valeurs.');
-  const c={...config}, W=c.motivation, minTotal=capMin(c), hasPositive=positive(c);
+  const c={...config}, budget=motivationBudget(c), hasPositive=positive(c);
   if(c.minTwoIssues && c.issues<2) throw new Error('Z doit être au moins égal à 2.');
-  if(c.zeroIssue && c.issues===1 && (hasPositive || minTotal>0)) throw new Error('Une issue unique ne peut pas être à zéro et porter une motivation positive.');
+  if(c.zeroIssue && c.issues===1 && (hasPositive || budget>0)) throw new Error('Une issue unique ne peut pas être à zéro et porter une motivation positive.');
   let minIssues=c.minTwoIssues?2:1;
-  if(c.zeroIssue && (hasPositive || (c.equalStakeTotals && minTotal>0))) minIssues=2;
+  if(c.zeroIssue && (hasPositive || (c.equalStakeTotals && budget>0))) minIssues=2;
   const issueCounts=indices(c.stakes).map(()=>c.equalIssues?c.issues:pick(minIssues,c.issues,random));
-  if(c.zeroIssue && !c.equalIssues && minTotal>0 && W>0) {
-    const need=Math.ceil(minTotal/W);
-    let active=issueCounts.filter(n=>n>1).length;
-    if(need>c.stakes) throw new Error('La motivation maximale W est trop faible pour les minimums.');
-    for(const i of shuffle(indices(c.stakes),random)) {
-      if(active>=need) break;
-      if(issueCounts[i]===1 && c.issues>=2) { issueCounts[i]=pick(2,c.issues,random); active++; }
-    }
+  // Avec une issue unique imposée à zéro, ce stake ne peut recevoir aucun point.
+  // Si nécessaire, garantit au moins un stake admissible, sans plafond par stake.
+  if(c.zeroIssue && budget>0 && issueCounts.every(n=>n===1)) {
+    issueCounts[pick(0,c.stakes-1,random)]=pick(2,c.issues,random);
   }
-  const lower=issueCounts.map(()=>hasPositive?1:0);
-  const upper=issueCounts.map(n=>c.zeroIssue && n===1?0:W);
-  const totals=matrix(c,lower,upper,random);
+  const active=issueCounts.map(n=>!c.zeroIssue || n>1);
+  const totals=matrix(c,active,random);
   const bets=totals.map(row=>row.map((total,s)=>{
     const n=issueCounts[s], values=Array<number>(n).fill(0);
     if(total===0) return values;
@@ -156,10 +128,11 @@ export function respectsMotivation(board: Board): boolean {
   const rows=totals.map(sum);
   const cols=board.issueCounts.map((_,s)=>sum(totals.map(row=>row[s])));
   return board.bets.every(row=>row.every(values=>
-    sum(values)<=c.motivation
+    values.every(v=>Number.isInteger(v) && v>=0)
     && (!c.zeroIssue || values.includes(0))
     && (!positive(c) || values.some(v=>v>0))
     && (!c.singlePositiveIssue || values.filter(v=>v>0).length===1)))
+    && sum(rows)===motivationBudget(c)
     && rows.every(v=>v>=capMin(c))
     && (!c.equalPlayerTotals || rows.every(v=>v===rows[0]))
     && (!c.equalStakeTotals || cols.every(v=>v===cols[0]))
@@ -171,7 +144,7 @@ export function setVote(board: Board, player: number, stake: number, issue: numb
 }
 
 export function setBet(board: Board, player: number, stake: number, issue: number, value: number): Board {
-  if (!Number.isInteger(value) || value < 0 || value > board.config.motivation || board.bets[player]?.[stake]?.[issue] === undefined) return board;
+  if (!Number.isInteger(value) || value < 0 || value > motivationBudget(board.config) || board.bets[player]?.[stake]?.[issue] === undefined) return board;
   return { ...board, bets: board.bets.map((row, p) => p === player ? row.map((values, s) => s === stake ? values.map((n, i) => i === issue ? value : n) : values) : row) };
 }
 
