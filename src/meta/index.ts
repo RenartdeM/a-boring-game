@@ -1,6 +1,6 @@
 // Le méta-jeu orchestre le moteur, le questionnaire et les futures règles.
 import { createGame as createBoard, setVote, results, type Board } from '../game';
-export const VERSION = '0.0.3';
+export const VERSION = '0.0.4';
 export const RATINGS = [1, 2, 3, 4, 5] as const;
 export type Rating = typeof RATINGS[number];
 

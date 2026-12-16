@@ -23,3 +23,5 @@ Version 0.0.1 : un bouton permet de gagner. Actualiser la page recommence la par
 Version 0.0.2 : questionnaire de satisfaction après la victoire. Une note de 4 ou 5 permet de rejouer ; une note de 1 à 3 propose quatre axes d’amélioration (pas encore implémentés).
 
 Version 0.0.3 : mode admin accessible via `?admin=1` (outil public de test sans authentification). Paramètres : stakes, issues par stake, joueurs et motivation maximale par joueur/issue. Les Bets sont modifiables ; un tirage impose au moins un zéro par stake si plusieurs issues. Pas de budget global imposé. Les votes sont libres, majorité absolue et scores en direct. Le méta-jeu est séparé du moteur.
+
+Version 0.0.4 : nombre d’issues fixe ou aléatoire de 2 à X pour chaque stake. Budget de motivation par joueur : aléatoire de 0 à X par stake, total fixe X sur tous les stakes, ou fixe X par stake. Les points sont répartis aléatoirement entre les issues, avec au moins une issue à zéro si plusieurs issues. Les modifications manuelles sont signalées si elles sortent du budget généré.
