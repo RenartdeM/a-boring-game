@@ -174,7 +174,37 @@ function issueBalancedBets(c: Config, issueCounts: number[], random: () => numbe
       }
       let pushed=0; while(sent<need && (pushed=send(ss,need-sent))>0) sent+=pushed;
     }
-    if(sent===need) return refs.map(row=>row.map(values=>values.map(e=>e?target-e.cap:0)));
+    if(sent===need) {
+      const bets=refs.map(row=>row.map(values=>values.map(e=>e?target-e.cap:0)));
+      // Mélange par cycles de transferts : conserve chaque total de ligne et
+      // d’issue, et les zéros imposés, sans privilégier une solution extrême du flux.
+      if(!one) for(let k=0;k<s;k++){
+        const n=issueCounts[k], count=p+n, steps=Math.min(80,p*n*3);
+        for(let t=0;t<steps;t++){
+          const start=pick(0,p-1,random), i=pick(0,n-1,random);
+          if(!refs[start][k][i] || bets[start][k][i]>=target) continue;
+          const root=p+i, prev=Array<number>(count).fill(-1), q=[root];prev[root]=root;
+          for(let head=0;head<q.length && prev[start]===-1;head++){
+            const u=q[head];
+            const neighbors=u<p
+              ? indices(n).filter(j=>refs[u][k][j] && bets[u][k][j]<target).map(j=>p+j)
+              : indices(p).filter(j=>bets[j][k][u-p]>0 && !(u===root && j===start));
+            for(const v of shuffle(neighbors,random)) if(prev[v]===-1){prev[v]=u;q.push(v);}
+          }
+          if(prev[start]===-1)continue;
+          const moves=[{j:start,i,sign:1}];
+          for(let v=start;v!==root;v=prev[v]){
+            const u=prev[v];
+            moves.push(u<p?{j:u,i:v-p,sign:1}:{j:v,i:u-p,sign:-1});
+          }
+          const cap=Math.min(...moves.map(m=>m.sign===1?target-bets[m.j][k][m.i]:bets[m.j][k][m.i]));
+          if(cap<=0)continue;
+          const amount=pick(1,cap,random);
+          for(const m of moves) bets[m.j][k][m.i]+=m.sign*amount;
+        }
+      }
+      return bets;
+    }
   }
   throw new Error('Aucun tirage compatible trouvé avec ces contraintes. Essayez de régénérer ou d’assouplir une contrainte.');
 }
