@@ -1,11 +1,18 @@
 <script lang="ts">
-  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, issueBudget, motivationBudget, type Config, type ScoringMode } from './game';
-  let board = $state(createGame());
-  let stakes = $state<number | undefined>(BASE_CONFIG.stakes);
-  let issues = $state<number | undefined>(BASE_CONFIG.issues);
-  let players = $state<number | undefined>(BASE_CONFIG.players);
-  let motivation = $state<number | undefined>(BASE_CONFIG.motivation);
-  let rules = $state({ ...BASE_CONFIG });
+  import { createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, issueBudget, motivationBudget, type Config, type ScoringMode } from './game';
+  const ADMIN_DEFAULT: Config = {
+    players: 3, stakes: 3, issues: 3, motivation: 5,
+    minTwoIssues: true, equalIssues: true,
+    minPlayerOne: true, minPlayerY: true, equalPlayerTotals: true,
+    equalStakeTotals: true, zeroIssue: true, positiveIssue: true,
+    equalPlayersPerStake: true, singlePositiveIssue: false
+  };
+  let board = $state(createGame(ADMIN_DEFAULT));
+  let stakes = $state<number | undefined>(ADMIN_DEFAULT.stakes);
+  let issues = $state<number | undefined>(ADMIN_DEFAULT.issues);
+  let players = $state<number | undefined>(ADMIN_DEFAULT.players);
+  let motivation = $state<number | undefined>(ADMIN_DEFAULT.motivation);
+  let rules = $state({ ...ADMIN_DEFAULT });
   let error = $state('');
   let editMotivations = $state(false);
   let victoryMethod = $state<'weighted' | 'vote'>('vote');
