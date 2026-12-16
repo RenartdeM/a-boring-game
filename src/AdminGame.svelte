@@ -10,6 +10,8 @@
   let outcome = $derived(results(board));
   let stakeIndices = $derived(Array.from({ length: board.config.stakes }, (_, i) => i));
   let budgetsMatch = $derived(respectsMotivation(board));
+  // Une échelle commune à tout le tableau conserve les comparaisons entre joueurs.
+  let dotUnit = $derived(Math.max(1, Math.ceil(Math.max(0, ...board.bets.flat(2)) / 25)));
 
   function generate() {
     const config: Config = { ...rules, stakes: stakes ?? NaN, issues: issues ?? NaN, players: players ?? NaN, motivation: motivation ?? NaN };
@@ -73,7 +75,7 @@
   {#if !budgetsMatch}<p role="status" class="admin-error">Les Bets modifiés manuellement ne respectent plus les contraintes du tirage.</p>{/if}
   <div class="board-heading">
     <h2>Tableau de jeu</h2>
-    <p>Majorité stricte : {Math.floor(board.config.players / 2) + 1} / {board.config.players} votes</p>
+    <p>Motivation : <span class="motivation-key" aria-hidden="true">●</span> = {dotUnit} {dotUnit === 1 ? 'point' : 'points'}{dotUnit > 1 ? ' (point partiel possible)' : ''} · Majorité stricte : {Math.floor(board.config.players / 2) + 1} / {board.config.players} votes</p>
   </div>
   <div class="board-scroll">
     <table class="game-board">
@@ -112,6 +114,11 @@
                   <input class="bet" type="number" min="0" max={motivationBudget(board.config)} step="1" value={value}
                     aria-label={`Bet Player ${p + 1}, Stake ${s + 1}, Issue ${i + 1}`}
                     onchange={(e) => changeBet(e, p, s, i)} />
+                  <div class="motivation-dots" aria-hidden="true">
+                    {#each Array.from({length: Math.ceil(value / dotUnit)}, (_, k) => k) as k}
+                      <span class="motivation-dot" style:--fill={Math.min(100, (value - k * dotUnit) / dotUnit * 100) + '%'}></span>
+                    {/each}
+                  </div>
                 </td>
                 <td class:winner={outcome.winners[s] === i} class:stake-end={i === board.issueCounts[s] - 1}>
                   <input class="vote-radio" type="radio" name={`vote-${p}-${s}`} checked={board.votes[p][s] === i}

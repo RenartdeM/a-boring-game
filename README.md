@@ -31,3 +31,5 @@ Version 0.0.5 : contraintes de génération cumulables. X joueurs, Y stakes, Z i
 Version 0.0.6 : budget global fixe X × Y × W, sans plafond individuel par stake. Le deuxième minimum par joueur est Y (nombre de stakes), et les égalisations restent facultatives.
 
 Version 0.0.7 : second budget global fixe Y × Z issues ; chaque stake possède au moins une issue, ou deux quand la règle l’impose. Z et W sont des moyennes ; la distribution par stake n’est pas plafonnée par ces valeurs. L’égalisation des issues dépend du minimum de deux issues.
+
+Version 0.0.8 : représentation des Bets en points visuels, échelle commune adaptative et valeur numérique modifiable.
