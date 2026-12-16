@@ -29,3 +29,5 @@ Version 0.0.4 : nombre d’issues fixe ou aléatoire de 2 à X pour chaque stake
 Version 0.0.5 : contraintes de génération cumulables. X joueurs, Y stakes, Z issues au maximum, W motivation maximale par joueur et par stake. Les trois égalisations concernent respectivement les totaux par joueur, les totaux par stake et les totaux individuels sur un même stake. Les contraintes impossibles sont signalées ; les edits manuels hors contraintes restent signalés.
 
 Version 0.0.6 : budget global fixe X × Y × W, sans plafond individuel par stake. Le deuxième minimum par joueur est Y (nombre de stakes), et les égalisations restent facultatives.
+
+Version 0.0.7 : second budget global fixe Y × Z issues ; chaque stake possède au moins une issue, ou deux quand la règle l’impose. Z et W sont des moyennes ; la distribution par stake n’est pas plafonnée par ces valeurs. L’égalisation des issues dépend du minimum de deux issues.

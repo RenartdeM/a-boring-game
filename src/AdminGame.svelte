@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, motivationBudget, type Config } from './game';
+  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, issueBudget, motivationBudget, type Config } from './game';
   let board = $state(createGame());
   let stakes = $state<number | undefined>(BASE_CONFIG.stakes);
   let issues = $state<number | undefined>(BASE_CONFIG.issues);
@@ -33,15 +33,18 @@
     <div class="basic-parameters">
       <label>Joueurs (X)<input type="number" min="1" max="16" required bind:value={players} /></label>
       <label>Stakes (Y)<input type="number" min="1" max="20" required bind:value={stakes} /></label>
-      <label>Issues par stake (Z)<input type="number" min={rules.minTwoIssues ? 2 : 1} max="8" required bind:value={issues} /></label>
+      <label>Nombre moyen d’issues par stake (Z)<input type="number" min={rules.minTwoIssues ? 2 : 1} max="8" required bind:value={issues} /></label>
       <label>Motivation moyenne par joueur et par stake (W)<input type="number" min="0" max="1000" required bind:value={motivation} /></label>
     </div>
+    <p>Budget global d’issues : <strong>{(stakes ?? 0) * (issues ?? 0)}</strong> (Y × Z)</p>
     <p>Budget global de motivation : <strong>{(players ?? 0) * (stakes ?? 0) * (motivation ?? 0)}</strong> points (X × Y × W)</p>
     <div class="rule-columns">
       <fieldset class="rule-fieldset">
         <legend>Issues</legend>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.minTwoIssues} onchange={(e)=>{if(e.currentTarget.checked && (issues ?? 0)<2) issues=2;}} />Au moins 2 issues par stake</label>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssues} />Même nombre d’issues par stake (Z)</label>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.minTwoIssues} onchange={(e)=>{if(e.currentTarget.checked && (issues ?? 0)<2) issues=2; if(!e.currentTarget.checked) rules.equalIssues=false;}} />Au moins 2 issues par stake</label>
+        <div class="nested-rules">
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssues} disabled={!rules.minTwoIssues} />Même nombre d’issues par stake (Z)</label>
+        </div>
       </fieldset>
       <fieldset class="rule-fieldset">
         <legend>Motivation</legend>
@@ -122,5 +125,5 @@
       </tbody>
     </table>
   </div>
-  <div class="admin-summary"><p>Motivation distribuée : <strong>{board.bets.flat(2).reduce((a,b)=>a+b,0)} / {motivationBudget(board.config)}</strong></p><p>Score global : <strong>{outcome.scores.reduce((a, b) => a + b, 0)}</strong></p><p>{outcome.winners.filter(w => w !== null).length} / {board.config.stakes} stakes résolus</p></div>
+  <div class="admin-summary"><p>Issues distribuées : <strong>{board.issueCounts.reduce((a,b)=>a+b,0)} / {issueBudget(board.config)}</strong></p><p>Motivation distribuée : <strong>{board.bets.flat(2).reduce((a,b)=>a+b,0)} / {motivationBudget(board.config)}</strong></p><p>Score global : <strong>{outcome.scores.reduce((a, b) => a + b, 0)}</strong></p><p>{outcome.winners.filter(w => w !== null).length} / {board.config.stakes} stakes résolus</p></div>
 </main>

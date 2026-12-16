@@ -9,7 +9,7 @@ export type Config = {
 export type Board = { config: Config; issueCounts: number[]; bets: number[][][]; votes: (number | null)[][] };
 export const BASE_CONFIG: Config = {
   players: 1, stakes: 1, issues: 1, motivation: 1,
-  minTwoIssues: false, equalIssues: true,
+  minTwoIssues: false, equalIssues: false,
   minPlayerOne: true, minPlayerY: false, equalPlayerTotals: false,
   equalStakeTotals: false, zeroIssue: false, positiveIssue: true,
   equalPlayersPerStake: false, singlePositiveIssue: false
@@ -45,6 +45,7 @@ function allocate(total: number, lower: number[], active: boolean[], random: () 
   return values;
 }
 
+export const issueBudget = (c: Config) => c.stakes*c.issues;
 export const motivationBudget = (c: Config) => c.players*c.stakes*c.motivation;
 
 // Totaux M[joueur][stake], sans plafond individuel : seul le budget global est fixe.
@@ -98,16 +99,13 @@ function distribute(total: number, slots: number, random: () => number): number[
 export function createGame(config: Config = BASE_CONFIG, random = Math.random): Board {
   if(!validateConfig(config)) throw new Error('Vérifiez les quatre valeurs.');
   const c={...config}, budget=motivationBudget(c), hasPositive=positive(c);
-  if(c.minTwoIssues && c.issues<2) throw new Error('Z doit être au moins égal à 2.');
-  if(c.zeroIssue && c.issues===1 && (hasPositive || budget>0)) throw new Error('Une issue unique ne peut pas être à zéro et porter une motivation positive.');
-  let minIssues=c.minTwoIssues?2:1;
-  if(c.zeroIssue && (hasPositive || (c.equalStakeTotals && budget>0))) minIssues=2;
-  const issueCounts=indices(c.stakes).map(()=>c.equalIssues?c.issues:pick(minIssues,c.issues,random));
-  // Avec une issue unique imposée à zéro, ce stake ne peut recevoir aucun point.
-  // Si nécessaire, garantit au moins un stake admissible, sans plafond par stake.
-  if(c.zeroIssue && budget>0 && issueCounts.every(n=>n===1)) {
-    issueCounts[pick(0,c.stakes-1,random)]=pick(2,c.issues,random);
-  }
+  // Z est une moyenne : on distribue exactement Y*Z issues.
+  // Un stake existe avec au moins une issue ; certaines règles exigent deux issues.
+  const minIssues=c.minTwoIssues || (c.zeroIssue && (hasPositive || (c.equalStakeTotals && budget>0))) ? 2 : 1;
+  if(c.issues<minIssues) throw new Error('Budget global d’issues insuffisant : ces contraintes exigent au moins 2 issues par stake.');
+  if(c.zeroIssue && c.issues===1 && budget>0) throw new Error('Aucun stake ne peut recevoir de motivation : toutes les issues devraient être à zéro.');
+  const issueCounts=c.equalIssues ? Array<number>(c.stakes).fill(c.issues)
+    : distribute(issueBudget(c)-minIssues*c.stakes,c.stakes,random).map(n=>n+minIssues);
   const active=issueCounts.map(n=>!c.zeroIssue || n>1);
   const totals=matrix(c,active,random);
   const bets=totals.map(row=>row.map((total,s)=>{
