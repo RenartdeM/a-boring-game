@@ -220,7 +220,7 @@ function balancedIssueCounts(c: Config, minimum: number, random: () => number): 
     if(stakeBudget%n!==0) return false;
     if(c.zeroIssue && (n===1 || c.players===1)) return false;
     const one=c.singlePositiveIssue || (c.zeroIssue && n===2);
-    return !one || (c.players>=n && (!c.equalPlayersPerStake || c.players%n===0));
+    return !one || (c.players>=n && (!(c.equalPlayersPerStake || (c.stakes===1 && c.equalPlayerTotals)) || c.players%n===0));
   });
   const dp=indices(c.stakes+1).map(()=>Array<boolean>(total+1).fill(false));
   dp[0][0]=true;
@@ -236,12 +236,80 @@ function balancedIssueCounts(c: Config, minimum: number, random: () => number): 
   return counts;
 }
 
+export const RULE_KEYS = ['minTwoIssues','equalIssues','minPlayerOne','minPlayerY','equalPlayerTotals','equalStakeTotals','equalIssueTotals','zeroIssue','positiveIssue','equalPlayersPerStake','singlePositiveIssue'] as const;
+export type RuleKey = typeof RULE_KEYS[number];
+const minimumIssues = (c: Config) => c.minTwoIssues || (c.zeroIssue && (positive(c) || ((c.equalStakeTotals || c.equalIssueTotals) && motivationBudget(c)>0))) ? 2 : 1;
+
+// Diagnostic déterministe : ne génère ni motivations ni votes.
+export function configConflict(c: Config): string | null {
+  if(!validateConfig(c)) return 'Vérifiez les quatre paramètres : des valeurs entières dans les limites autorisées sont nécessaires.';
+  const min=minimumIssues(c), budget=motivationBudget(c), stakeBudget=c.players*c.motivation;
+  if(c.issues<min) return 'Le budget d’issues ne permet pas de garantir au moins 2 issues par stake.';
+  if(c.zeroIssue && c.issues===1 && budget>0) return 'Avec une seule issue par stake, imposer un zéro à chaque joueur empêche de distribuer les points.';
+  if(budget<c.players*Math.max(capMin(c),positive(c)?c.stakes:0)) return 'Budget de motivation insuffisant pour les minimums imposés aux joueurs.';
+  if(c.equalIssueTotals) {
+    if(budget>0 && c.zeroIssue && c.players===1) return 'Avec un seul joueur, imposer une issue à zéro contredit l’égalité des totaux positifs par issue.';
+    if(c.equalIssues || c.issues===min) {
+      const n=c.issues;
+      if(stakeBudget%n!==0) return `Chaque stake contient ${stakeBudget} points : impossible de les partager également entre ${n} issues entières.`;
+      const one=c.singlePositiveIssue || (c.zeroIssue && n===2);
+      if(budget>0 && one && c.players<n) return `Il faut au moins ${n} joueurs pour alimenter ${n} issues avec une seule issue positive par joueur.`;
+      if(budget>0 && one && (c.equalPlayersPerStake || (c.stakes===1 && c.equalPlayerTotals)) && c.players%n!==0) return `Avec une seule issue positive et des motivations individuelles égales, ${c.players} joueurs ne peuvent pas être répartis également entre ${n} issues.`;
+    }
+    try { balancedIssueCounts(c,min,()=>0); }
+    catch { return `Aucune répartition de ${issueBudget(c)} issues entre ${c.stakes} stakes ne respecte le budget entier de ${stakeBudget} points par stake et les contraintes cochées.`; }
+  }
+  return null;
+}
+
+function disableRule(c: Config, key: RuleKey): Config {
+  const d={...c,[key]:false};
+  if(key==='minTwoIssues')d.equalIssues=false;
+  if(key==='minPlayerOne'){d.minPlayerY=false;d.equalPlayerTotals=false;}
+  if(key==='minPlayerY')d.equalPlayerTotals=false;
+  if(key==='equalStakeTotals')d.equalIssueTotals=false;
+  if(key==='positiveIssue'){d.equalPlayersPerStake=false;d.singlePositiveIssue=false;}
+  return d;
+}
+function enabledParent(c: Config, key: RuleKey): boolean {
+  if(key==='equalIssues')return c.minTwoIssues;
+  if(key==='minPlayerY')return c.minPlayerOne;
+  if(key==='equalPlayerTotals')return c.minPlayerY;
+  if(key==='equalIssueTotals')return c.equalStakeTotals;
+  if(key==='singlePositiveIssue'||key==='equalPlayersPerStake')return c.positiveIssue;
+  return true;
+}
+export function ruleConflicts(c: Config): Partial<Record<RuleKey,string>> {
+  const warnings:Partial<Record<RuleKey,string>>={};
+  if(!validateConfig(c))return warnings;
+  const current=configConflict(c);
+  if(current){
+    // Réduit à un noyau de contraintes incompatible. Les cases sélectionnées
+    // restent modifiables ; un autre noyau peut apparaître après correction.
+    let core={...c};
+    for(const key of RULE_KEYS) if(core[key]){
+      const trial=disableRule(core,key);
+      if(configConflict(trial))core=trial;
+    }
+    for(const key of RULE_KEYS) if(core[key])warnings[key]=current;
+  } else {
+    for(const key of RULE_KEYS) if(!c[key] && enabledParent(c,key)){
+      const trial={...c,[key]:true};
+      if(key==='minTwoIssues' && trial.issues<2)trial.issues=2;
+      const conflict=configConflict(trial);
+      if(conflict)warnings[key]=conflict;
+    }
+  }
+  return warnings;
+}
+
 export function createGame(config: Config = BASE_CONFIG, random = Math.random): Board {
-  if(!validateConfig(config)) throw new Error('Vérifiez les quatre valeurs.');
+  const problem=configConflict(config);
+  if(problem) throw new Error(problem);
   const c={...config, equalStakeTotals: config.equalStakeTotals || config.equalIssueTotals}, budget=motivationBudget(c), hasPositive=positive(c);
   // Z est une moyenne : on distribue exactement Y*Z issues.
   // Un stake existe avec au moins une issue ; certaines règles exigent deux issues.
-  const minIssues=c.minTwoIssues || (c.zeroIssue && (hasPositive || (c.equalStakeTotals && budget>0))) ? 2 : 1;
+  const minIssues=minimumIssues(c);
   if(c.issues<minIssues) throw new Error('Budget global d’issues insuffisant : ces contraintes exigent au moins 2 issues par stake.');
   if(c.zeroIssue && c.issues===1 && budget>0) throw new Error('Aucun stake ne peut recevoir de motivation : toutes les issues devraient être à zéro.');
   const issueCounts=c.equalIssueTotals ? balancedIssueCounts(c,minIssues,random)
@@ -316,5 +384,6 @@ export function results(board: Board, mode: ScoringMode = 'absolute') {
     : winners.reduce<number>((total, winner, s) => total + (winner === null ? 0 : row[s][winner]), 0));
   return { counts, expressed, thresholds, winners, scores, resolved: mode === 'weighted' ? expressed.every(n => n === c.players) : winners.every(w => w !== null) };
 }
+
 
 

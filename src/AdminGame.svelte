@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, issueBudget, motivationBudget, type Config, type ScoringMode } from './game';
+  import { createGame, setVote, setBet, clearVotes, results, configConflict, ruleConflicts, respectsMotivation, issueBudget, motivationBudget, type Config, type ScoringMode } from './game';
   const ADMIN_DEFAULT: Config = {
     players: 3, stakes: 3, issues: 3, motivation: 5,
     minTwoIssues: true, equalIssues: true,
@@ -14,6 +14,12 @@
   let motivation = $state<number | undefined>(ADMIN_DEFAULT.motivation);
   let rules = $state({ ...ADMIN_DEFAULT });
   let error = $state('');
+  let errorFor = $state('');
+  let proposed: Config = $derived({ ...rules, stakes: stakes ?? NaN, issues: issues ?? NaN, players: players ?? NaN, motivation: motivation ?? NaN });
+  let conflict = $derived(configConflict(proposed));
+  let warnings = $derived(ruleConflicts(proposed));
+  let configKey = $derived(JSON.stringify(proposed));
+  let boardPending = $derived(configKey !== JSON.stringify(board.config));
   let editMotivations = $state(false);
   let victoryMethod = $state<'weighted' | 'vote'>('vote');
   let includeUnexpressed = $state(true);
@@ -25,10 +31,9 @@
   let dotUnit = $derived(Math.max(1, Math.ceil(Math.max(0, ...board.bets.flat(2)) / 25)));
 
   function generate() {
-    const config: Config = { ...rules, stakes: stakes ?? NaN, issues: issues ?? NaN, players: players ?? NaN, motivation: motivation ?? NaN };
-    if (!validateConfig(config)) { error = 'Vérifiez les quatre paramètres.'; return; }
-    try { board = createGame(config); error = ''; }
-    catch (e) { error = e instanceof Error ? e.message : 'Configuration impossible.'; }
+    if (conflict) return;
+    try { board = createGame(proposed); error = ''; }
+    catch (e) { errorFor = configKey; error = e instanceof Error ? e.message : 'Aucun tirage trouvé.'; }
   }
   function changeBet(event: Event, p: number, s: number, i: number) {
     const input = event.currentTarget as HTMLInputElement;
@@ -52,45 +57,47 @@
     <div class="rule-columns">
       <fieldset class="rule-fieldset">
         <legend>Issues</legend>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.minTwoIssues} onchange={(e)=>{if(e.currentTarget.checked && (issues ?? 0)<2) issues=2; if(!e.currentTarget.checked) rules.equalIssues=false;}} />Au moins 2 issues par stake</label>
+        <label class="rule-check" class:rule-conflict={!!warnings.minTwoIssues} title={warnings.minTwoIssues}><input type="checkbox" aria-invalid={!!warnings.minTwoIssues} bind:checked={rules.minTwoIssues} onchange={(e)=>{if(e.currentTarget.checked && (issues ?? 0)<2) issues=2; if(!e.currentTarget.checked) rules.equalIssues=false;}} />Au moins 2 issues par stake</label>
         <div class="nested-rules">
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssues} disabled={!rules.minTwoIssues} />Même nombre d’issues par stake (Z)</label>
+          <label class="rule-check" class:rule-conflict={!!warnings.equalIssues} title={warnings.equalIssues}><input type="checkbox" aria-invalid={!!warnings.equalIssues} bind:checked={rules.equalIssues} disabled={!rules.minTwoIssues} />Même nombre d’issues par stake (Z)</label>
         </div>
       </fieldset>
       <fieldset class="rule-fieldset motivation-rules">
         <legend>Motivation</legend>
         <div class="rule-stack">
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked){rules.minPlayerY=false;rules.equalPlayerTotals=false;}}} />Minimum 1 point au total par joueur</label>
+        <label class="rule-check" class:rule-conflict={!!warnings.minPlayerOne} title={warnings.minPlayerOne}><input type="checkbox" aria-invalid={!!warnings.minPlayerOne} bind:checked={rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked){rules.minPlayerY=false;rules.equalPlayerTotals=false;}}} />Minimum 1 point au total par joueur</label>
         <div class="nested-rules">
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerY} disabled={!rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalPlayerTotals=false;}} />Minimum Y points au total par joueur</label>
+          <label class="rule-check" class:rule-conflict={!!warnings.minPlayerY} title={warnings.minPlayerY}><input type="checkbox" aria-invalid={!!warnings.minPlayerY} bind:checked={rules.minPlayerY} disabled={!rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalPlayerTotals=false;}} />Minimum Y points au total par joueur</label>
           <div class="nested-rules">
-            <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayerTotals} disabled={!rules.minPlayerY} />Même motivation totale pour chaque joueur</label>
+            <label class="rule-check" class:rule-conflict={!!warnings.equalPlayerTotals} title={warnings.equalPlayerTotals}><input type="checkbox" aria-invalid={!!warnings.equalPlayerTotals} bind:checked={rules.equalPlayerTotals} disabled={!rules.minPlayerY} />Même motivation totale pour chaque joueur</label>
           </div>
         </div>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalIssueTotals=false;}} />Même motivation totale (tous joueurs) sur chaque stake</label>
+        <label class="rule-check" class:rule-conflict={!!warnings.equalStakeTotals} title={warnings.equalStakeTotals}><input type="checkbox" aria-invalid={!!warnings.equalStakeTotals} bind:checked={rules.equalStakeTotals} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalIssueTotals=false;}} />Même motivation totale (tous joueurs) sur chaque stake</label>
         <div class="nested-rules">
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssueTotals} disabled={!rules.equalStakeTotals} />Même motivation totale par issue au sein de chaque stake</label>
+          <label class="rule-check" class:rule-conflict={!!warnings.equalIssueTotals} title={warnings.equalIssueTotals}><input type="checkbox" aria-invalid={!!warnings.equalIssueTotals} bind:checked={rules.equalIssueTotals} disabled={!rules.equalStakeTotals} />Même motivation totale par issue au sein de chaque stake</label>
         </div>
         </div>
         <div class="rule-stack">
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.zeroIssue} />Au moins une issue à zéro par stake et par joueur</label>
-        <label class="rule-check"><input type="checkbox" bind:checked={rules.positiveIssue} onchange={(e)=>{if(!e.currentTarget.checked){rules.equalPlayersPerStake=false;rules.singlePositiveIssue=false;}}} />Au moins une issue positive par stake et par joueur</label>
+        <label class="rule-check" class:rule-conflict={!!warnings.zeroIssue} title={warnings.zeroIssue}><input type="checkbox" aria-invalid={!!warnings.zeroIssue} bind:checked={rules.zeroIssue} />Au moins une issue à zéro par stake et par joueur</label>
+        <label class="rule-check" class:rule-conflict={!!warnings.positiveIssue} title={warnings.positiveIssue}><input type="checkbox" aria-invalid={!!warnings.positiveIssue} bind:checked={rules.positiveIssue} onchange={(e)=>{if(!e.currentTarget.checked){rules.equalPlayersPerStake=false;rules.singlePositiveIssue=false;}}} />Au moins une issue positive par stake et par joueur</label>
         <div class="nested-rules">
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayersPerStake} disabled={!rules.positiveIssue} />Même motivation par joueur sur un stake donné</label>
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.singlePositiveIssue} disabled={!rules.positiveIssue} />Une seule issue positive par stake et par joueur</label>
+          <label class="rule-check" class:rule-conflict={!!warnings.equalPlayersPerStake} title={warnings.equalPlayersPerStake}><input type="checkbox" aria-invalid={!!warnings.equalPlayersPerStake} bind:checked={rules.equalPlayersPerStake} disabled={!rules.positiveIssue} />Même motivation par joueur sur un stake donné</label>
+          <label class="rule-check" class:rule-conflict={!!warnings.singlePositiveIssue} title={warnings.singlePositiveIssue}><input type="checkbox" aria-invalid={!!warnings.singlePositiveIssue} bind:checked={rules.singlePositiveIssue} disabled={!rules.positiveIssue} />Une seule issue positive par stake et par joueur</label>
         </div>
         </div>
       </fieldset>
     </div>
     <div class="admin-bottom">
     <div class="admin-actions">
-      <button type="submit">Générer / Randomize</button>
+      <button type="submit" disabled={conflict !== null}>Générer / Randomize</button>
       <button class="secondary" type="button" onclick={() => board = clearVotes(board)}>Effacer les votes</button>
     </div>
     <p class="budget-summary">Budget : <strong>{(stakes ?? 0) * (issues ?? 0)}</strong> issues (Y × Z) · <strong>{(players ?? 0) * (stakes ?? 0) * (motivation ?? 0)}</strong> points (X × Y × W)</p>
     </div>
+    {#if conflict}<p class="config-diagnostic" role="status"><strong>Configuration incompatible :</strong> {conflict} Les options concernées sont en rouge.</p>
+    {:else if Object.keys(warnings).length}<p class="config-diagnostic optional-diagnostic" role="status">Les options en rouge seraient incompatibles avec les réglages actuels. Survolez-les pour voir la raison.</p>{/if}
   </form>
-  {#if error}<p role="alert" class="admin-error">{error}</p>{/if}
+  {#if error && errorFor === configKey}<p role="alert" class="admin-error">Dernier tirage : {error}</p>{/if}
   {#if !budgetsMatch}<p role="status" class="admin-error">Les Bets modifiés manuellement ne respectent plus les contraintes du tirage.</p>{/if}
   <div class="board-toolbar">
   <div class="scoring-options" role="group" aria-label="Calcul des points de victoire">
@@ -106,7 +113,7 @@
   <label class="edit-motivations"><input type="checkbox" bind:checked={editMotivations} /> Modifier les motivations</label>
   </div>
   <div class="board-heading">
-    <h2>Tableau de jeu</h2>
+    <h2>Tableau de jeu{#if boardPending}<span class="previous-board"> · réglages non appliqués</span>{/if}</h2>
     <p>Motivation : <span class="motivation-key" aria-hidden="true">●</span> = {dotUnit} {dotUnit === 1 ? 'point' : 'points'}{dotUnit > 1 ? ' (point partiel possible)' : ''} · {scoringMode === 'weighted' ? 'Bet × nombre de votes' : scoringMode === 'absolute' ? `Majorité stricte : ${Math.floor(board.config.players / 2) + 1} / ${board.config.players} votes` : 'Majorité stricte des votes exprimés'}</p>
   </div>
   <div class="board-scroll">
