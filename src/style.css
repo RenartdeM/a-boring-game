@@ -21,3 +21,37 @@ h1 { font-size: clamp(1.65rem, 5vw, 3rem); margin: 0; font-weight: 600; }
 .choice:hover { background: #292929; border-color: #aaa; }
 .choice[aria-pressed="true"] { color: #141414; background: #eee; border-color: #eee; }
 .answer small { color: #bbb; font-size: .85rem; line-height: 1.5; }
+
+.admin { display: block; min-height: 100dvh; text-align: left; padding: clamp(1rem, 3vw, 2.5rem); max-width: 1800px; margin: auto; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
+.admin-header h1 { font-size: clamp(1.7rem, 4vw, 2.7rem); letter-spacing: -.04em; font-weight: 650; }
+.admin-header p { color: #aaa; margin: .4rem 0 0; }
+.back-link { color: #ddd; font-size: .9rem; }
+.admin-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; padding: 1.25rem; background: #202020; border: 1px solid #363636; border-radius: 10px; }
+.admin-controls label { display: grid; gap: .55rem; font-size: .88rem; color: #ddd; flex: 1 1 125px; }
+.admin-controls input, .bet { background: #141414; color: #eee; font: inherit; border: 1px solid #555; border-radius: 5px; padding: .65rem; width: 100%; }
+.admin-controls button { font-size: .9rem; padding: .75rem 1rem; }
+.admin-controls .secondary { color: #eee; background: transparent; border-color: #666; }
+.admin-controls .secondary:hover { background: #333; }
+.admin-error { color: #ffb6b6; }
+.board-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-top: 2rem; }
+.board-heading h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+.board-heading p { color: #bbb; font-size: .875rem; margin: 0 0 .75rem; }
+.board-scroll { border: 1px solid #424242; border-radius: 8px; overflow-x: auto; }
+.game-board { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.game-board th, .game-board td { border-bottom: 1px solid #393939; border-right: 1px solid #393939; padding: .7rem .65rem; text-align: center; white-space: nowrap; background: #191919; }
+.game-board thead th { background: #282828; color: #eee; font-weight: 600; }
+.game-board tbody tr:last-child > * { border-bottom: 0; }
+.game-board .stake-end { border-right: 2px solid #737373; }
+.game-board .sticky { position: sticky; z-index: 1; background: #242424; }
+.game-board thead .sticky { z-index: 2; background: #303030; }
+.score-col { left: 0; width: 70px; min-width: 70px; max-width: 70px; }
+.player-col { left: 70px; min-width: 100px; }
+.game-board .score { font-weight: 750; color: #f0dfab; font-size: 1.1rem; }
+.game-board .winner { background: #203d34; color: #d3f0e2; }
+.vote-count { display: block; margin-top: .3rem; font-size: .75rem; color: #c3c3c3; }
+.bet { width: 4.5rem; padding: .48rem .35rem; text-align: center; }
+.vote-radio { width: 1.25rem; height: 1.25rem; accent-color: #b7e5d1; cursor: pointer; margin: 0; vertical-align: middle; }
+.admin-summary { display: flex; flex-wrap: wrap; gap: 1.5rem; color: #aaa; font-size: .9rem; }
+.admin-summary strong { color: #eee; }
+@media (max-width: 520px) { .admin-controls { gap: .7rem; padding: .9rem; } .admin-controls button { width: 100%; } .player-col { min-width: 88px; } }

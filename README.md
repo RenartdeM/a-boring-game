@@ -21,3 +21,5 @@ GitHub Actions compile et publie sur GitHub Pages à chaque modification de `mai
 Version 0.0.1 : un bouton permet de gagner. Actualiser la page recommence la partie.
 
 Version 0.0.2 : questionnaire de satisfaction après la victoire. Une note de 4 ou 5 permet de rejouer ; une note de 1 à 3 propose quatre axes d’amélioration (pas encore implémentés).
+
+Version 0.0.3 : mode admin accessible via `?admin=1` (outil public de test sans authentification). Paramètres : stakes, issues par stake, joueurs et motivation maximale par joueur/issue. Les Bets sont modifiables ; un tirage impose au moins un zéro par stake si plusieurs issues. Pas de budget global imposé. Les votes sont libres, majorité absolue et scores en direct. Le méta-jeu est séparé du moteur.
