@@ -1,22 +1,21 @@
 <script lang="ts">
-  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, type Config, type IssuesMode, type MotivationMode } from './game';
+  import { BASE_CONFIG, createGame, setVote, setBet, clearVotes, results, validateConfig, respectsMotivation, type Config } from './game';
   let board = $state(createGame());
   let stakes = $state<number | undefined>(BASE_CONFIG.stakes);
   let issues = $state<number | undefined>(BASE_CONFIG.issues);
   let players = $state<number | undefined>(BASE_CONFIG.players);
   let motivation = $state<number | undefined>(BASE_CONFIG.motivation);
-  let issuesMode = $state<IssuesMode>(BASE_CONFIG.issuesMode);
-  let motivationMode = $state<MotivationMode>(BASE_CONFIG.motivationMode);
+  let rules = $state({ ...BASE_CONFIG });
   let error = $state('');
   let outcome = $derived(results(board));
   let stakeIndices = $derived(Array.from({ length: board.config.stakes }, (_, i) => i));
   let budgetsMatch = $derived(respectsMotivation(board));
 
   function generate() {
-    const config: Config = { stakes: stakes ?? NaN, issues: issues ?? NaN, players: players ?? NaN, issuesMode, motivation: motivation ?? NaN, motivationMode };
+    const config: Config = { ...rules, stakes: stakes ?? NaN, issues: issues ?? NaN, players: players ?? NaN, motivation: motivation ?? NaN };
     if (!validateConfig(config)) { error = 'Vérifiez les quatre paramètres.'; return; }
-    board = createGame(config);
-    error = '';
+    try { board = createGame(config); error = ''; }
+    catch (e) { error = e instanceof Error ? e.message : 'Configuration impossible.'; }
   }
   function changeBet(event: Event, p: number, s: number, i: number) {
     const input = event.currentTarget as HTMLInputElement;
@@ -30,29 +29,44 @@
     <div><h1>A Boring Game</h1><p>Mode admin · laboratoire de règles</p></div>
     <a class="back-link" href="./">Méta-jeu</a>
   </header>
-  <form class="admin-controls" onsubmit={(e) => { e.preventDefault(); generate(); }}>
-    <label>Stakes<input type="number" min="1" max="20" required bind:value={stakes} /></label>
-    <div class="parameter-group">
-      <label>Issues (X)<input type="number" min={issuesMode === 'random-max' ? 2 : 1} max="8" required bind:value={issues} /></label>
-      <label class="mode-label">Distribution des issues<select bind:value={issuesMode} onchange={(e) => { if (e.currentTarget.value === 'random-max' && (issues ?? 0) < 2) issues = 2; }}>
-        <option value="random-max">Aléatoire par stake (2 à X)</option>
-        <option value="fixed">Identique par stake (X)</option>
-      </select></label>
+  <form class="admin-controls constraints-controls" onsubmit={(e) => { e.preventDefault(); generate(); }}>
+    <div class="basic-parameters">
+      <label>Joueurs (X)<input type="number" min="1" max="16" required bind:value={players} /></label>
+      <label>Stakes (Y)<input type="number" min="1" max="20" required bind:value={stakes} /></label>
+      <label>Issues par stake (Z)<input type="number" min={rules.minTwoIssues ? 2 : 1} max="8" required bind:value={issues} /></label>
+      <label>Motivation max. par joueur et par stake (W)<input type="number" min="0" max="1000" required bind:value={motivation} /></label>
     </div>
-    <label>Joueurs<input type="number" min="1" max="16" required bind:value={players} /></label>
-    <div class="parameter-group">
-      <label>Motivation (X)<input type="number" min="0" max="1000" required bind:value={motivation} /></label>
-      <label class="mode-label">Distribution des motivations<select bind:value={motivationMode}>
-        <option value="random-max">Budget aléatoire par stake (0 à X)</option>
-        <option value="player-total">Budget total fixe par joueur (X)</option>
-        <option value="stake-fixed">Budget fixe par stake (X)</option>
-      </select></label>
+    <div class="rule-columns">
+      <fieldset class="rule-fieldset">
+        <legend>Issues</legend>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.minTwoIssues} onchange={(e)=>{if(e.currentTarget.checked && (issues ?? 0)<2) issues=2;}} />Au moins 2 issues par stake</label>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssues} />Même nombre d’issues par stake (Z)</label>
+      </fieldset>
+      <fieldset class="rule-fieldset">
+        <legend>Motivation</legend>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked){rules.minPlayerZ=false;rules.equalPlayerTotals=false;}}} />Minimum 1 point au total par joueur</label>
+        <div class="nested-rules">
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerZ} disabled={!rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalPlayerTotals=false;}} />Minimum Z points au total par joueur</label>
+          <div class="nested-rules">
+            <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayerTotals} disabled={!rules.minPlayerZ} />Même motivation totale pour chaque joueur</label>
+          </div>
+        </div>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} />Même motivation totale (tous joueurs) sur chaque stake</label>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.zeroIssue} />Au moins une issue à zéro par stake et par joueur</label>
+        <label class="rule-check"><input type="checkbox" bind:checked={rules.positiveIssue} onchange={(e)=>{if(!e.currentTarget.checked){rules.equalPlayersPerStake=false;rules.singlePositiveIssue=false;}}} />Au moins une issue positive par stake et par joueur</label>
+        <div class="nested-rules">
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayersPerStake} disabled={!rules.positiveIssue} />Même motivation par joueur sur un stake donné</label>
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.singlePositiveIssue} disabled={!rules.positiveIssue} />Une seule issue positive par stake et par joueur</label>
+        </div>
+      </fieldset>
     </div>
-    <button type="submit">Générer / Randomize</button>
-    <button class="secondary" type="button" onclick={() => board = clearVotes(board)}>Effacer les votes</button>
+    <div class="admin-actions">
+      <button type="submit">Générer / Randomize</button>
+      <button class="secondary" type="button" onclick={() => board = clearVotes(board)}>Effacer les votes</button>
+    </div>
   </form>
   {#if error}<p role="alert" class="admin-error">{error}</p>{/if}
-  {#if !budgetsMatch}<p role="status" class="admin-error">Les Bets modifiés manuellement ne respectent plus le budget du tirage.</p>{/if}
+  {#if !budgetsMatch}<p role="status" class="admin-error">Les Bets modifiés manuellement ne respectent plus les contraintes du tirage.</p>{/if}
   <div class="board-heading">
     <h2>Tableau de jeu</h2>
     <p>Majorité stricte : {Math.floor(board.config.players / 2) + 1} / {board.config.players} votes</p>
