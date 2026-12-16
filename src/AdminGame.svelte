@@ -49,8 +49,6 @@
       <label>Nombre moyen d’issues par stake (Z)<input type="number" min={rules.minTwoIssues ? 2 : 1} max="8" required bind:value={issues} /></label>
       <label>Motivation moyenne par joueur et par stake (W)<input type="number" min="0" max="1000" required bind:value={motivation} /></label>
     </div>
-    <p>Budget global d’issues : <strong>{(stakes ?? 0) * (issues ?? 0)}</strong> (Y × Z)</p>
-    <p>Budget global de motivation : <strong>{(players ?? 0) * (stakes ?? 0) * (motivation ?? 0)}</strong> points (X × Y × W)</p>
     <div class="rule-columns">
       <fieldset class="rule-fieldset">
         <legend>Issues</legend>
@@ -59,8 +57,9 @@
           <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssues} disabled={!rules.minTwoIssues} />Même nombre d’issues par stake (Z)</label>
         </div>
       </fieldset>
-      <fieldset class="rule-fieldset">
+      <fieldset class="rule-fieldset motivation-rules">
         <legend>Motivation</legend>
+        <div class="rule-stack">
         <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked){rules.minPlayerY=false;rules.equalPlayerTotals=false;}}} />Minimum 1 point au total par joueur</label>
         <div class="nested-rules">
           <label class="rule-check"><input type="checkbox" bind:checked={rules.minPlayerY} disabled={!rules.minPlayerOne} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalPlayerTotals=false;}} />Minimum Y points au total par joueur</label>
@@ -69,24 +68,30 @@
           </div>
         </div>
         <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} />Même motivation totale (tous joueurs) sur chaque stake</label>
+        </div>
+        <div class="rule-stack">
         <label class="rule-check"><input type="checkbox" bind:checked={rules.zeroIssue} />Au moins une issue à zéro par stake et par joueur</label>
         <label class="rule-check"><input type="checkbox" bind:checked={rules.positiveIssue} onchange={(e)=>{if(!e.currentTarget.checked){rules.equalPlayersPerStake=false;rules.singlePositiveIssue=false;}}} />Au moins une issue positive par stake et par joueur</label>
         <div class="nested-rules">
           <label class="rule-check"><input type="checkbox" bind:checked={rules.equalPlayersPerStake} disabled={!rules.positiveIssue} />Même motivation par joueur sur un stake donné</label>
           <label class="rule-check"><input type="checkbox" bind:checked={rules.singlePositiveIssue} disabled={!rules.positiveIssue} />Une seule issue positive par stake et par joueur</label>
         </div>
+        </div>
       </fieldset>
     </div>
+    <div class="admin-bottom">
     <div class="admin-actions">
       <button type="submit">Générer / Randomize</button>
       <button class="secondary" type="button" onclick={() => board = clearVotes(board)}>Effacer les votes</button>
     </div>
+    <p class="budget-summary">Budget : <strong>{(stakes ?? 0) * (issues ?? 0)}</strong> issues (Y × Z) · <strong>{(players ?? 0) * (stakes ?? 0) * (motivation ?? 0)}</strong> points (X × Y × W)</p>
+    </div>
   </form>
   {#if error}<p role="alert" class="admin-error">{error}</p>{/if}
   {#if !budgetsMatch}<p role="status" class="admin-error">Les Bets modifiés manuellement ne respectent plus les contraintes du tirage.</p>{/if}
-  <fieldset class="scoring-options">
-    <legend>Calcul des points de victoire</legend>
-    <label class="sr-only" for="victory-method">Mode de calcul</label>
+  <div class="board-toolbar">
+  <div class="scoring-options" role="group" aria-label="Calcul des points de victoire">
+    <label for="victory-method">Calcul des points de victoire</label>
     <select id="victory-method" bind:value={victoryMethod}>
       <option value="weighted">Pondération</option>
       <option value="vote">Vote (majorité des votes exprimés)</option>
@@ -94,12 +99,13 @@
     {#if victoryMethod === 'vote'}
       <label class="edit-motivations"><input type="checkbox" bind:checked={includeUnexpressed} /> Majorité incluant les votes non exprimés</label>
     {/if}
-  </fieldset>
+  </div>
+  <label class="edit-motivations"><input type="checkbox" bind:checked={editMotivations} /> Modifier les motivations</label>
+  </div>
   <div class="board-heading">
     <h2>Tableau de jeu</h2>
     <p>Motivation : <span class="motivation-key" aria-hidden="true">●</span> = {dotUnit} {dotUnit === 1 ? 'point' : 'points'}{dotUnit > 1 ? ' (point partiel possible)' : ''} · {scoringMode === 'weighted' ? 'Bet × nombre de votes' : scoringMode === 'absolute' ? `Majorité stricte : ${Math.floor(board.config.players / 2) + 1} / ${board.config.players} votes` : 'Majorité stricte des votes exprimés'}</p>
   </div>
-  <label class="edit-motivations"><input type="checkbox" bind:checked={editMotivations} /> Modifier les motivations</label>
   <div class="board-scroll">
     <table class="game-board">
       <thead>
