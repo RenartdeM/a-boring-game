@@ -100,15 +100,14 @@ function distribute(total: number, slots: number, random: () => number): number[
 type Edge = { to: number; rev: number; cap: number };
 function issueBalancedBets(c: Config, issueCounts: number[], random: () => number): number[][][] {
   const p=c.players,s=c.stakes,budget=motivationBudget(c), min=capMin(c);
-  const target=budget/issueBudget(c), pos=positive(c), one=c.singlePositiveIssue || (c.zeroIssue && c.issues===2);
-  if(!Number.isInteger(target)) throw new Error('Impossible : le budget global de motivation doit être divisible par le nombre total d’issues.');
+  const pos=positive(c);
+  const targetByStake=issueCounts.map(n=>p*c.motivation/n);
+  const oneByStake=issueCounts.map(n=>c.singlePositiveIssue || (c.zeroIssue && n===2));
+  if(targetByStake.some(t=>!Number.isInteger(t))) throw new Error('Impossible : chaque nombre d’issues doit diviser le budget du stake.');
   if(budget===0) {
     if(min>0 || pos) throw new Error('Budget global insuffisant pour les minimums.');
     return indices(p).map(()=>issueCounts.map(n=>Array<number>(n).fill(0)));
   }
-  if(c.zeroIssue && (p===1 || c.issues===1)) throw new Error('Impossible de donner une motivation à chaque issue tout en imposant un zéro à chaque joueur.');
-  if(one && p<c.issues) throw new Error('Impossible : il faut au moins autant de joueurs que d’issues pour alimenter chacune avec une seule issue positive par joueur.');
-  if(one && c.equalPlayersPerStake && p%c.issues!==0) throw new Error('Impossible : le nombre de joueurs doit être divisible par le nombre d’issues avec ces contraintes.');
   // Chaque issue reçoit target points. Les arcs représentent les totaux joueur,
   // joueur/stake, puis joueur/issue. La circulation impose toutes les marges.
   const source=0, sink=1, playerBase=2, stakeBase=playerBase+p, issueBase=stakeBase+p*s;
@@ -135,7 +134,7 @@ function issueBalancedBets(c: Config, issueCounts: number[], random: () => numbe
     }
     const refs:(Edge|null)[][][]=indices(p).map(()=>issueCounts.map(n=>Array<Edge|null>(n).fill(null)));
     for(let k=0;k<s;k++){
-      const n=issueCounts[k], players=shuffle(indices(p),random), issues=shuffle(indices(n),random);
+      const n=issueCounts[k], target=targetByStake[k], one=oneByStake[k], players=shuffle(indices(p),random), issues=shuffle(indices(n),random);
       // En mode mono-issue, répartit les supports entre les issues avant le flux.
       const assignments=players.map((_,i)=>issues[i%n]);
       if(one && attempt%2===1 && !c.equalPlayersPerStake) {
@@ -175,11 +174,12 @@ function issueBalancedBets(c: Config, issueCounts: number[], random: () => numbe
       let pushed=0; while(sent<need && (pushed=send(ss,need-sent))>0) sent+=pushed;
     }
     if(sent===need) {
-      const bets=refs.map(row=>row.map(values=>values.map(e=>e?target-e.cap:0)));
+      const bets=refs.map(row=>row.map((values,k)=>values.map(e=>e?targetByStake[k]-e.cap:0)));
       // Mélange par cycles de transferts : conserve chaque total de ligne et
       // d’issue, et les zéros imposés, sans privilégier une solution extrême du flux.
-      if(!one) for(let k=0;k<s;k++){
-        const n=issueCounts[k], count=p+n, steps=Math.min(80,p*n*3);
+      for(let k=0;k<s;k++){
+        if(oneByStake[k]) continue;
+        const n=issueCounts[k], target=targetByStake[k], count=p+n, steps=Math.min(80,p*n*3);
         for(let t=0;t<steps;t++){
           const start=pick(0,p-1,random), i=pick(0,n-1,random);
           if(!refs[start][k][i] || bets[start][k][i]>=target) continue;
@@ -209,6 +209,33 @@ function issueBalancedBets(c: Config, issueCounts: number[], random: () => numbe
   throw new Error('Aucun tirage compatible trouvé avec ces contraintes. Essayez de régénérer ou d’assouplir une contrainte.');
 }
 
+// Les tailles de stake sont tirées parmi les diviseurs admissibles,
+// avec exactement Y*Z issues au total. DP de faisabilité des sommes.
+function balancedIssueCounts(c: Config, minimum: number, random: () => number): number[] {
+  const total=issueBudget(c), stakeBudget=c.players*c.motivation;
+  const max=total-(c.stakes-1)*minimum;
+  const possible=indices(max-minimum+1).map(i=>i+minimum).filter(n=>{
+    if(c.equalIssues && n!==c.issues) return false;
+    if(stakeBudget===0) return true;
+    if(stakeBudget%n!==0) return false;
+    if(c.zeroIssue && (n===1 || c.players===1)) return false;
+    const one=c.singlePositiveIssue || (c.zeroIssue && n===2);
+    return !one || (c.players>=n && (!c.equalPlayersPerStake || c.players%n===0));
+  });
+  const dp=indices(c.stakes+1).map(()=>Array<boolean>(total+1).fill(false));
+  dp[0][0]=true;
+  for(let k=1;k<=c.stakes;k++) for(let t=0;t<=total;t++)
+    dp[k][t]=possible.some(n=>t>=n && dp[k-1][t-n]);
+  if(!dp[c.stakes][total]) throw new Error('Impossible : aucun partage des issues ne respecte le budget entier par stake et les contraintes cochées.');
+  const counts:number[]=[];
+  let left=total;
+  for(let k=c.stakes;k>0;k--){
+    const valid=possible.filter(n=>left>=n && dp[k-1][left-n]);
+    const n=valid[pick(0,valid.length-1,random)];counts.push(n);left-=n;
+  }
+  return counts;
+}
+
 export function createGame(config: Config = BASE_CONFIG, random = Math.random): Board {
   if(!validateConfig(config)) throw new Error('Vérifiez les quatre valeurs.');
   const c={...config, equalStakeTotals: config.equalStakeTotals || config.equalIssueTotals}, budget=motivationBudget(c), hasPositive=positive(c);
@@ -217,7 +244,8 @@ export function createGame(config: Config = BASE_CONFIG, random = Math.random): 
   const minIssues=c.minTwoIssues || (c.zeroIssue && (hasPositive || (c.equalStakeTotals && budget>0))) ? 2 : 1;
   if(c.issues<minIssues) throw new Error('Budget global d’issues insuffisant : ces contraintes exigent au moins 2 issues par stake.');
   if(c.zeroIssue && c.issues===1 && budget>0) throw new Error('Aucun stake ne peut recevoir de motivation : toutes les issues devraient être à zéro.');
-  const issueCounts=c.equalIssues || (c.equalIssueTotals && budget>0) ? Array<number>(c.stakes).fill(c.issues)
+  const issueCounts=c.equalIssueTotals ? balancedIssueCounts(c,minIssues,random)
+    : c.equalIssues ? Array<number>(c.stakes).fill(c.issues)
     : distribute(issueBudget(c)-minIssues*c.stakes,c.stakes,random).map(n=>n+minIssues);
   const active=issueCounts.map(n=>!c.zeroIssue || n>1);
   if(c.equalIssueTotals) {
@@ -242,7 +270,7 @@ export function respectsMotivation(board: Board): boolean {
   const totals=board.bets.map(row=>row.map(sum));
   const rows=totals.map(sum);
   const cols=board.issueCounts.map((_,s)=>sum(totals.map(row=>row[s])));
-  const issueTotals=board.issueCounts.flatMap((n,s)=>indices(n).map(i=>sum(board.bets.map(row=>row[s][i]))));
+  const issueTotals=board.issueCounts.map((n,s)=>indices(n).map(i=>sum(board.bets.map(row=>row[s][i]))));
   return board.bets.every(row=>row.every(values=>
     values.every(v=>Number.isInteger(v) && v>=0)
     && (!c.zeroIssue || values.includes(0))
@@ -252,7 +280,7 @@ export function respectsMotivation(board: Board): boolean {
     && rows.every(v=>v>=capMin(c))
     && (!c.equalPlayerTotals || rows.every(v=>v===rows[0]))
     && (!c.equalStakeTotals || cols.every(v=>v===cols[0]))
-    && (!c.equalIssueTotals || issueTotals.every(v=>v===issueTotals[0]))
+    && (!c.equalIssueTotals || issueTotals.every(row=>row.every(v=>v===row[0])))
     && (!c.equalPlayersPerStake || totals.every(row=>row.every((v,s)=>v===totals[0][s])));
 }
 export function setVote(board: Board, player: number, stake: number, issue: number): Board {
@@ -288,4 +316,5 @@ export function results(board: Board, mode: ScoringMode = 'absolute') {
     : winners.reduce<number>((total, winner, s) => total + (winner === null ? 0 : row[s][winner]), 0));
   return { counts, expressed, thresholds, winners, scores, resolved: mode === 'weighted' ? expressed.every(n => n === c.players) : winners.every(w => w !== null) };
 }
+
 

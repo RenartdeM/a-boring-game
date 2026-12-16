@@ -43,3 +43,5 @@ Version 0.0.11 : préréglage admin 3 joueurs, 3 stakes, 3 issues et 5 motivatio
 Version 0.0.12 : présentation admin compacte, contraintes de motivation sur deux colonnes et barre de commandes condensée.
 
 Version 0.0.13 : égalisation des totaux de motivation par issue (toutes les issues de la partie), imbriquée sous l’égalisation par stake. Allocation par flux entier ; les supports aléatoires sont essayés un nombre borné de fois lorsque certaines cases doivent rester nulles.
+
+Version 0.0.14 : égalisation des totaux par issue uniquement au sein de chaque stake. Les nombres d’issues varient si autorisés et sont choisis parmi les diviseurs admissibles du budget par stake, avec Y × Z issues au total.

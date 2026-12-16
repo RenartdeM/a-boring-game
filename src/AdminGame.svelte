@@ -69,7 +69,7 @@
         </div>
         <label class="rule-check"><input type="checkbox" bind:checked={rules.equalStakeTotals} onchange={(e)=>{if(!e.currentTarget.checked) rules.equalIssueTotals=false;}} />Même motivation totale (tous joueurs) sur chaque stake</label>
         <div class="nested-rules">
-          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssueTotals} disabled={!rules.equalStakeTotals} />Même motivation totale (tous joueurs) sur chaque issue</label>
+          <label class="rule-check"><input type="checkbox" bind:checked={rules.equalIssueTotals} disabled={!rules.equalStakeTotals} />Même motivation totale par issue au sein de chaque stake</label>
         </div>
         </div>
         <div class="rule-stack">
