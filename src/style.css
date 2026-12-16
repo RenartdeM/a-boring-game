@@ -91,7 +91,7 @@ h1 { font-size: clamp(1.65rem, 5vw, 3rem); margin: 0; font-weight: 600; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
 /* Laboratoire compact : toutes les règles restent visibles. */
-.admin { padding: .8rem 1rem; }
+.admin { padding: .8rem 1rem; align-content: start; }
 .admin-header { margin-bottom: .65rem; gap: .5rem; }
 .admin-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; }
 .admin-header h1 { font-size: 1.65rem; }
@@ -119,7 +119,8 @@ h1 { font-size: clamp(1.65rem, 5vw, 3rem); margin: 0; font-weight: 600; }
 .board-heading { margin-top: .15rem; align-items: baseline; }
 .board-heading h2 { font-size: 1.05rem; margin: 0 0 .35rem; }
 .board-heading p { font-size: .8rem; margin: 0 0 .35rem; }
-.game-board th, .game-board td { padding: .45rem .4rem; }
+.game-board th, .game-board td { padding: .32rem .4rem; }
+.admin .vote-count { margin-top: .18rem; }
 .motivation-dots { width: 4.1rem; }
 .admin-summary { gap: .45rem 1.2rem; font-size: .8rem; }
 .admin-summary p { margin: .55rem 0; }
