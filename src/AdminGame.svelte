@@ -7,6 +7,7 @@
   let motivation = $state<number | undefined>(BASE_CONFIG.motivation);
   let rules = $state({ ...BASE_CONFIG });
   let error = $state('');
+  let editMotivations = $state(false);
   let outcome = $derived(results(board));
   let stakeIndices = $derived(Array.from({ length: board.config.stakes }, (_, i) => i));
   let budgetsMatch = $derived(respectsMotivation(board));
@@ -77,6 +78,7 @@
     <h2>Tableau de jeu</h2>
     <p>Motivation : <span class="motivation-key" aria-hidden="true">●</span> = {dotUnit} {dotUnit === 1 ? 'point' : 'points'}{dotUnit > 1 ? ' (point partiel possible)' : ''} · Majorité stricte : {Math.floor(board.config.players / 2) + 1} / {board.config.players} votes</p>
   </div>
+  <label class="edit-motivations"><input type="checkbox" bind:checked={editMotivations} /> Modifier les motivations</label>
   <div class="board-scroll">
     <table class="game-board">
       <thead>
@@ -111,12 +113,14 @@
             {#each row as values, s}
               {#each values as value, i}
                 <td class:winner={outcome.winners[s] === i}>
+                  {#if editMotivations}
                   <input class="bet" type="number" min="0" max={motivationBudget(board.config)} step="1" value={value}
                     aria-label={`Bet Player ${p + 1}, Stake ${s + 1}, Issue ${i + 1}`}
                     onchange={(e) => changeBet(e, p, s, i)} />
-                  <div class="motivation-dots" aria-hidden="true">
+                  {/if}
+                  <div class="motivation-dots" class:with-editor={editMotivations} role="img" aria-label={`${value} points de motivation`} title={`${value} points de motivation`}>
                     {#each Array.from({length: Math.ceil(value / dotUnit)}, (_, k) => k) as k}
-                      <span class="motivation-dot" style:--fill={Math.min(100, (value - k * dotUnit) / dotUnit * 100) + '%'}></span>
+                      <span class="motivation-dot" aria-hidden="true" style:--fill={Math.min(100, (value - k * dotUnit) / dotUnit * 100) + '%'}></span>
                     {/each}
                   </div>
                 </td>

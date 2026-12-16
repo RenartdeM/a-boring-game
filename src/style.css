@@ -78,3 +78,8 @@ h1 { font-size: clamp(1.65rem, 5vw, 3rem); margin: 0; font-weight: 600; }
 .motivation-key { color: #f0dfab; }
 .motivation-dots { display: grid; grid-template-columns: repeat(5, 9px); grid-auto-rows: 9px; gap: 4px; justify-content: center; width: 4.5rem; min-height: 9px; margin: .6rem auto 0; }
 .motivation-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #f0dfab; background: linear-gradient(90deg, #f0dfab var(--fill), transparent var(--fill)); }
+
+.edit-motivations { display: flex; align-items: center; gap: .55rem; margin: 0 0 .75rem; font-size: .9rem; color: #ddd; width: fit-content; cursor: pointer; }
+.edit-motivations input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: #b7e5d1; }
+.motivation-dots { margin: 0 auto; }
+.motivation-dots.with-editor { margin-top: .6rem; }
